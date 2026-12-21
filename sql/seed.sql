@@ -7,7 +7,7 @@ INSERT INTO adherent (id, nom, prenom, email, telephone, date_inscription, statu
 (4,  'Haddad',    'Karim',   'karim.haddad@example.com',    '0645678901', '2026-01-14', 'actif'),
 (5,  'Martin',    'Léa',     'lea.martin@example.com',      '0656789012', '2026-02-02', 'actif'),
 (6,  'Alaoui',    'Nadia',   'nadia.alaoui@example.com',    '0667890123', '2026-02-27', 'actif'),
-(7,  'Bernard',   'Thomas',  'thomas.bernard@example.com',  NULL,         '2026-04-08', 'actif'),
+(7,  'Bernard',   'Thomas',  'thomasa.bernard@example.com',  NULL,         '2026-04-08', 'actif'),
 (8,  'Chraibi',   'Omar',    'omar.chraibi@example.com',    '0678901234', '2026-05-19', 'actif'),
 (9,  'Moreau',    'Inès',    'ines.moreau@example.com',     '0689012345', '2026-06-30', 'actif'),
 (10, 'Tazi',      'Mehdi',   'mehdi.tazi@example.com',      '0690123456', '2026-07-15', 'actif'),
