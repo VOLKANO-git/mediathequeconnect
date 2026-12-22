@@ -1,12 +1,12 @@
 <?php
-require __DIR__ . '/../config/database.php';
-
-try {
-    $pdo = getConnection();
-    $statement = $pdo->prepare('SELECT COUNT(*) FROM ouvrage');
-    $statement->execute();
-    echo "Connexion OK : " . $statement->fetchColumn() . " ouvrages";
-} catch (PDOException $e) {
-    error_log($e->getMessage()); // detail for you, in the logs
-    echo "Une erreur est survenue. Veuillez réessayer plus tard.";
-}
+require __DIR__ . '/../functions/auth.php';
+requireLogin();
+?>
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><title>Accueil</title></head>
+<body>
+    <p>Bonjour <?= htmlspecialchars($_SESSION['librarian_name']) ?></p>
+    <a href="/logout.php">Se déconnecter</a>
+</body>
+</html>

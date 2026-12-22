@@ -1,5 +1,4 @@
 <?php
-// Returns the connection to the database (PDO)
 function getConnection(): PDO
 {
     $host = getenv('DB_HOST');

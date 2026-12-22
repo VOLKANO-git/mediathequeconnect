@@ -13,7 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $user = $email ? findLibrarianByEmail(getConnection(), $email) : false;
 
         if ($user && is_string($password) && password_verify($password, $user['mot_de_passe'])) {
-            session_regenerate_id(true); // new session id after login
+            session_regenerate_id(true); 
             $_SESSION['librarian_id'] = $user['id'];
             $_SESSION['librarian_name'] = $user['nom'];
             header('Location: /index.php');
