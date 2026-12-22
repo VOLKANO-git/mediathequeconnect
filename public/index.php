@@ -1,12 +1,10 @@
 <?php
 require __DIR__ . '/../functions/auth.php';
 requireLogin();
+
+$pageTitle = 'Accueil';
+require __DIR__ . '/../includes/header.php';
 ?>
-<!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="UTF-8"><title>Accueil</title></head>
-<body>
-    <p>Bonjour <?= htmlspecialchars($_SESSION['librarian_name']) ?></p>
-    <a href="/logout.php">Se déconnecter</a>
-</body>
-</html>
+<h1>Bonjour <?= htmlspecialchars($_SESSION['librarian_name']) ?></h1>
+<p><a href="/catalogue.php">Consulter le catalogue</a></p>
+<?php require __DIR__ . '/../includes/footer.php'; ?>
