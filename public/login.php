@@ -27,15 +27,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="UTF-8"><title>Connexion</title></head>
-<body>
+<head>
+    <meta charset="UTF-8">
+    <title>Connexion</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="login">
+<main>
     <h1>Connexion</h1>
-    <p><?= htmlspecialchars($error) ?></p>
+    <p style="color:red"><?= htmlspecialchars($error) ?></p>
     <form method="post">
-        <label>Email <input type="email" name="email" required></label>
-        <label>Mot de passe <input type="password" name="password" required></label>
+        <p><label>Email <input type="email" name="email" required></label></p>
+        <p><label>Mot de passe <input type="password" name="password" required></label></p>
         <button type="submit">Se connecter</button>
     </form>
+</main>
 </body>
 </html>

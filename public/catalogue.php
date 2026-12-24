@@ -33,7 +33,7 @@ require __DIR__ . '/../includes/header.php';
 <?php elseif (count($books) === 0): ?>
     <p>Aucun ouvrage ne correspond à votre recherche.</p>
 <?php else: ?>
-    <table border="1" cellpadding="6">
+    <table>
         <tr>
             <th>Titre</th><th>Auteur</th><th>ISBN</th><th>Année</th><th>Exemplaires</th>
         </tr>
