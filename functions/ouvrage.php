@@ -95,3 +95,59 @@ function createBook(PDO $pdo, array $data): void
         throw $e;
     }
 }
+function getBook(PDO $pdo, int $id): array|false
+{
+    $stmt = $pdo->prepare("SELECT id, titre, auteur, isbn, annee_publication, nb_exemplaires
+                           FROM ouvrage WHERE id = :id");
+    $stmt->execute(['id' => $id]);
+    $book = $stmt->fetch();
+
+    if ($book) {
+        $stmt = $pdo->prepare("SELECT categorie_id FROM ouvrage_categorie WHERE ouvrage_id = :id");
+        $stmt->execute(['id' => $id]);
+        $book['categories'] = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+    return $book;
+}
+
+function updateBook(PDO $pdo, int $id, array $data): int
+{
+    $query = "UPDATE ouvrage
+              SET titre = :titre, auteur = :auteur, isbn = :isbn,
+                  annee_publication = :annee, nb_exemplaires = :copies
+              WHERE id = :id";
+    $stmt = $pdo->prepare($query);
+    $stmt->execute([
+        'titre'  => $data['titre'],
+        'auteur' => $data['auteur'],
+        'isbn'   => $data['isbn'],
+        'annee'  => $data['annee_publication'],
+        'copies' => $data['nb_exemplaires'],
+        'id'     => $id,
+    ]);
+    return $stmt->rowCount();
+}
+
+function replaceBookCategories(PDO $pdo, int $id, array $categoryIds): void
+{
+    $pdo->prepare("DELETE FROM ouvrage_categorie WHERE ouvrage_id = :id")->execute(['id' => $id]);
+
+    $stmt = $pdo->prepare("INSERT INTO ouvrage_categorie (ouvrage_id, categorie_id) VALUES (:book, :category)");
+    foreach ($categoryIds as $categoryId) {
+        $stmt->execute(['book' => $id, 'category' => $categoryId]);
+    }
+}
+
+function countBookLoans(PDO $pdo, int $id): int
+{
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM pret WHERE ouvrage_id = :id");
+    $stmt->execute(['id' => $id]);
+    return (int) $stmt->fetchColumn();
+}
+
+function deleteBook(PDO $pdo, int $id): int
+{
+    $stmt = $pdo->prepare("DELETE FROM ouvrage WHERE id = :id");
+    $stmt->execute(['id' => $id]);
+    return $stmt->rowCount();
+}
