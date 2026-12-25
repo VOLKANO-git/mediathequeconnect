@@ -51,6 +51,7 @@ require __DIR__ . '/../includes/header.php';
         <td><?= htmlspecialchars((string) $book['nb_exemplaires']) ?></td>
         <td>
             <a href="/ouvrage_modifier.php?id=<?= (int) $book['id'] ?>">Modifier</a> |
+            <a href="/ouvrage_supprimer.php?id=<?= (int) $book['id'] ?>">Supprimer</a>
         </td>
     </tr>
     <?php endforeach; ?>
