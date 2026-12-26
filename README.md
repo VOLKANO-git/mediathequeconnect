@@ -1,136 +1,165 @@
-# BiblioTech
+# MédiathèqueConnect
 
-Base de données relationnelle (MySQL 8) pour une médiathèque : adhérents, ouvrages, catégories et prêts.
-Projet B8 - Sprint 4 (ERD et SQL), réalisé en individuel.
+Application web interne pour gérer une médiathèque : catalogue, ouvrages, prêts et retours.
+Développée en PHP procédural avec PDO et MySQL, sans framework. Projet B9, Sprint 4, réalisé en individuel.
 
 Auteur : _à remplir_
-Kanban : _à remplir (lien du GitHub Project)_
+Kanban : _à remplir (lien du GitHub Project ou Trello)_
 
-## Contenu du dépôt
+## Fonctionnalités
 
-```
-bibliotech/
-├── README.md
-├── docker-compose.yml     lance MySQL dans Docker
-├── sql/
-│   ├── schema.sql         création de la base, des tables et des contraintes
-│   ├── seed.sql           jeu de test (12 adhérents, 22 ouvrages, 17 prêts)
-│   └── queries.sql        9 requêtes documentées
-└── docs/
-    ├── erd.png            schéma ERD
-    └── test-log.md        journal des tests manuels
-```
-
-## Schéma (ERD)
-
-![ERD de BiblioTech](docs/erd.png)
-
-| Relation | Cardinalité | Explication |
-|---|---|---|
-| adherent - pret | 1:N | un adhérent a plusieurs prêts, un prêt concerne un seul adhérent |
-| ouvrage - pret | 1:N | un ouvrage a plusieurs prêts, un prêt concerne un seul ouvrage |
-| ouvrage - categorie | N:N | un ouvrage a une ou plusieurs catégories, une catégorie regroupe plusieurs ouvrages. Résolu par la table pivot `ouvrage_categorie`. |
-
-`pret` a sa propre clé `id` car un adhérent peut emprunter plusieurs fois le même ouvrage.
-`ouvrage_categorie` a une clé primaire composée (`ouvrage_id`, `categorie_id`) pour interdire les doublons.
-
-## Règles d'intégrité
-
-| Règle | Où |
+| User story | Fonctionnalité |
 |---|---|
-| Email unique | `adherent.email` (UNIQUE) |
-| ISBN unique | `ouvrage.isbn` (UNIQUE) |
-| Libellé de catégorie unique | `categorie.libelle` (UNIQUE) |
-| Statut `actif` ou `suspendu`, `actif` par défaut | `adherent.statut` (ENUM + DEFAULT) |
-| Date d'inscription = date du jour par défaut | `adherent.date_inscription` (DEFAULT) |
-| Stock jamais négatif | `ouvrage.nb_exemplaires` (CHECK) |
-| Retour prévu et retour réel jamais avant la sortie | `pret` (CHECK) |
-| `date_retour_reelle` vide tant que l'ouvrage n'est pas rendu | `pret` (NULL) |
-| Un adhérent ou un ouvrage qui a des prêts ne peut pas être supprimé | `pret` (ON DELETE RESTRICT) |
-| Supprimer un ouvrage ou une catégorie supprime seulement ses liens | `ouvrage_categorie` (ON DELETE CASCADE) |
+| US-01 | Connexion et déconnexion des bibliothécaires (session, mot de passe haché) |
+| US-02 | Catalogue des ouvrages avec recherche par titre ou auteur |
+| US-03 | Ajout d'un ouvrage avec une ou plusieurs catégories |
+| US-04 | Modification et suppression d'un ouvrage (avec confirmation) |
+| US-05 | Enregistrement des prêts, liste des prêts en cours, retours |
+| US-06 | Protection : requêtes préparées, échappement des sorties, validation serveur, pages protégées |
+| US-07 | Dépôt Git, README, journal de tests, export SQL |
 
-## Recréer la base
+Règles de gestion des prêts :
+- un adhérent suspendu ne peut pas emprunter ;
+- un ouvrage n'est prêtable que s'il reste un exemplaire non prêté ;
+- la date de retour prévue est la date du jour + 21 jours ;
+- un retour ne peut pas être enregistré deux fois, l'historique est conservé ;
+- un ouvrage qui a des prêts ne peut pas être supprimé.
+
+## Structure du projet
+
+```
+mediathequeconnect/
+├── .env.example          modèle du fichier de configuration
+├── Dockerfile            PHP 8.2 + Apache + pdo_mysql
+├── docker-compose.yml    services web et db
+├── config/
+│   └── database.php      connexion PDO (ERRMODE_EXCEPTION)
+├── functions/
+│   ├── auth.php          session, requireLogin(), h(), messages flash
+│   ├── bibliothecaire.php
+│   ├── ouvrage.php       accès aux données des ouvrages, validation
+│   └── pret.php          accès aux données des prêts
+├── includes/
+│   ├── header.php        menu commun
+│   ├── footer.php
+│   └── ouvrage_form.php  formulaire partagé ajout / modification
+├── public/               seul dossier accessible depuis le navigateur
+│   ├── css/style.css
+│   ├── index.php, login.php, logout.php
+│   ├── catalogue.php
+│   ├── ouvrage_ajouter.php, ouvrage_modifier.php, ouvrage_supprimer.php
+│   └── prets.php, pret_ajouter.php
+├── sql/
+│   ├── schema.sql        création de la base et des tables
+│   ├── seed.sql          jeu de test et compte de test
+│   └── queries.sql       requêtes du projet précédent (B8)
+└── docs/
+    ├── erd.png
+    └── test-log.md       journal des tests manuels
+```
+
+Seul `public/` est servi par Apache : la configuration, les fonctions et les scripts SQL ne sont pas accessibles par URL.
+
+## Base de données
+
+6 tables : `adherent`, `ouvrage`, `categorie`, `ouvrage_categorie` (table de liaison), `pret` et `bibliothecaire` (comptes de connexion).
+Le schéma ERD est dans `docs/erd.png`.
+
+## Installation
 
 ### Prérequis
 - Docker Desktop (lancé, "Engine running")
-- Un client SQL, par exemple DBeaver
 - Git
+- Un client SQL, par exemple DBeaver
 
 ### Étapes
 
 1. Récupérer le projet :
    ```
    git clone <url-du-depot>
-   cd bibliotech
+   cd mediathequeconnect
    ```
-2. Démarrer MySQL :
+2. Créer le fichier de configuration : copier `.env.example` en `.env`, puis renseigner le mot de passe de la base :
    ```
-   docker compose up -d
+   DB_PASSWORD=root
    ```
-3. Attendre environ 30 secondes, puis vérifier que MySQL est prêt (chercher "ready for connections") :
+   `root` est un mot de passe de test pour un usage local uniquement.
+3. Démarrer l'application :
    ```
-   docker logs bibliotech-db
+   docker compose up -d --build
    ```
-4. Se connecter avec le client SQL :
+4. Attendre environ 30 secondes que MySQL démarre.
+5. Créer la base, dans cet ordre.
 
-   | Champ | Valeur |
-   |---|---|
-   | Hôte | `localhost` |
-   | Port | `3306` |
-   | Utilisateur | `root` |
-   | Mot de passe | `root` |
+   **Avec DBeaver** : se connecter (hôte `localhost`, port `3306`, utilisateur `root`, mot de passe de `.env`), puis exécuter en entier (Alt+X) `sql/schema.sql`, puis `sql/seed.sql`.
+   Si l'erreur "Public Key Retrieval is not allowed" apparaît, mettre `allowPublicKeyRetrieval` à `true` dans *Driver properties*.
 
-   Avec DBeaver, si l'erreur "Public Key Retrieval is not allowed" apparaît, mettre `allowPublicKeyRetrieval` à `true` dans l'onglet *Driver properties*.
-5. Exécuter les scripts **dans cet ordre**, en entier (Alt+X dans DBeaver) :
-   1. `sql/schema.sql`
-   2. `sql/seed.sql`
-6. Vérifier : `SHOW TABLES;` doit afficher 5 tables, et les 3 requêtes ci-dessous doivent donner 12, 22 et 17.
-   ```sql
-   SELECT COUNT(*) FROM adherent;
-   SELECT COUNT(*) FROM ouvrage;
-   SELECT COUNT(*) FROM pret;
+   **Sans client SQL** (PowerShell) :
    ```
+   Get-Content sql/schema.sql | docker exec -i bibliotech-db mysql -uroot -proot
+   Get-Content sql/seed.sql | docker exec -i bibliotech-db mysql -uroot -proot
+   ```
+   (cmd, Git Bash, macOS, Linux : `docker exec -i bibliotech-db mysql -uroot -proot < sql/schema.sql`)
+6. Vérifier : `SHOW TABLES;` doit afficher 6 tables.
+7. Ouvrir **http://localhost:8090**
 
-`schema.sql` supprime et recrée la base `bibliotech` : il peut être relancé autant de fois que nécessaire. Il faut alors relancer `seed.sql` ensuite.
+`schema.sql` supprime et recrée la base : il faut relancer `seed.sql` ensuite.
 
-### Sans client SQL (cmd, Git Bash, macOS, Linux)
+### Compte de test
 
-```
-docker exec -i bibliotech-db mysql -uroot -proot < sql/schema.sql
-docker exec -i bibliotech-db mysql -uroot -proot < sql/seed.sql
-```
+| Champ | Valeur |
+|---|---|
+| Email | `biblio@example.com` |
+| Mot de passe | `biblio123` |
 
-Cette syntaxe ne fonctionne pas dans PowerShell.
+Le mot de passe est stocké haché (`password_hash`, bcrypt) dans la table `bibliothecaire`.
 
 ### Arrêter ou réinitialiser
 
 ```
-docker compose stop        arrête MySQL, les données sont conservées
-docker compose down -v     supprime le conteneur ET les données
+docker compose stop        arrête les conteneurs, les données sont conservées
+docker compose down -v     supprime les conteneurs ET la base
 ```
 
-## Rejouer les requêtes
+### Consulter les erreurs techniques
 
-Ouvrir `sql/queries.sql` dans le client SQL, cliquer dans une requête et l'exécuter seule (Ctrl+Entrée dans DBeaver).
+Les erreurs ne sont jamais affichées à l'utilisateur. Elles sont écrites dans les logs :
+```
+docker logs bibliotech-web --tail 20
+```
 
-| # | Besoin | Notions |
-|---|---|---|
-| Q1 | Adhérents actifs par ordre alphabétique | WHERE, ORDER BY |
-| Q2 | Ouvrages publiés après 2000 | WHERE, ORDER BY |
-| Q3 | Les 5 ouvrages les plus empruntés | INNER JOIN, COUNT, GROUP BY, LIMIT |
-| Q4 | Prêts en retard avec adhérent et ouvrage | INNER JOIN, WHERE |
-| Q5 | Ouvrages jamais empruntés | LEFT JOIN, IS NULL |
-| Q6 | Nombre de prêts par adhérent | LEFT JOIN, COUNT, GROUP BY |
-| Q7 | Adhérents ayant emprunté au moins 2 fois | INNER JOIN, GROUP BY, HAVING |
-| Q8 | Nombre d'ouvrages par catégorie | LEFT JOIN, COUNT, GROUP BY |
-| Q9 | Statistiques sur le catalogue | COUNT, SUM, AVG |
+## Sécurité
 
-Q4 utilise `CURDATE()` : le nombre de prêts en retard dépend de la date du jour.
+| Risque | Mesure |
+|---|---|
+| Injection SQL | Toutes les requêtes sont préparées (paramètres nommés) |
+| XSS | Toute donnée affichée passe par `htmlspecialchars` (fonction `h()`) |
+| Entrées invalides | Validation côté serveur avec `filter_var`, longueurs et valeurs contrôlées, identifiants de catégories vérifiés en base |
+| Accès non autorisé | `requireLogin()` en tête de chaque page protégée, suivi de `exit` |
+| Mots de passe | Hachés avec `password_hash`, vérifiés avec `password_verify` |
+| Fixation de session | `session_regenerate_id(true)` à la connexion |
+| Message de connexion | Message unique "Identifiants invalides", sans indice |
+| Erreurs techniques | `ERRMODE_EXCEPTION`, `try/catch`, message générique, détail dans les logs |
+| Secrets | Paramètres de base dans `.env`, exclu de Git par `.gitignore` |
+| Modification de données | Suppression et retour de prêt uniquement en POST |
 
-## Jeu de test
+## Tests
 
-12 adhérents (dont 2 suspendus et 1 qui n'a jamais emprunté), 7 catégories, 22 ouvrages, 29 liens ouvrage-catégorie et 17 prêts. Les prêts couvrent : retours à l'heure, retours en retard, prêts en cours et prêts en retard. 10 ouvrages n'ont jamais été empruntés.
+Voir [docs/test-log.md](docs/test-log.md) : cas testé, résultat attendu, résultat obtenu.
 
-## Tests d'intégrité
+## Planning
 
-Voir [docs/test-log.md](docs/test-log.md) : insertions invalides (doublons, valeur hors liste, dates incohérentes, clé étrangère inexistante), suppressions bloquées et suppression en cascade, avec le message d'erreur obtenu pour chaque test.
+| Jour | Travail |
+|---|---|
+| Lundi 21/12 | Environnement Docker, connexion PDO, table des bibliothécaires |
+| Mardi 22/12 | Connexion et déconnexion, catalogue et recherche |
+| Mercredi 23/12 | Ajout, modification, suppression des ouvrages |
+| Jeudi 24/12 | Style, finitions des pages ouvrages |
+| Vendredi 25/12 | Prêts et retours, sécurité, tests, README, démo |
+
+## Limites et améliorations possibles
+
+- Protection CSRF par jeton non implémentée.
+- L'application se connecte à MySQL avec `root` : en production, créer un utilisateur dédié avec des droits limités.
+- Pas de gestion des adhérents ni des catégories dans l'interface (lecture seule dans les listes déroulantes).
+- Un seul rôle : pas de distinction entre bibliothécaire et responsable.
